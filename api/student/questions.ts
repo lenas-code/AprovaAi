@@ -32,13 +32,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const topicId = typeof req.query.topicId === 'string' && /^\d+$/.test(req.query.topicId) ? Number(req.query.topicId) : null
   const difficulty = typeof req.query.difficulty === 'string' && ['easy', 'medium', 'hard'].includes(req.query.difficulty) ? req.query.difficulty : null
   const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 120) : ''
+  const examBoard = typeof req.query.examBoard === 'string' && /^[a-z]+$/.test(req.query.examBoard) ? req.query.examBoard : null
+  const examYear = typeof req.query.examYear === 'string' && /^20\\d{2}$/.test(req.query.examYear) ? Number(req.query.examYear) : null
+  const contentKind = typeof req.query.contentKind === 'string' && ['original','official_reference','licensed'].includes(req.query.contentKind) ? req.query.contentKind : null
   const limit = Math.min(30, Math.max(1, Number(req.query.limit) || 20))
   const offset = Math.max(0, Math.min(10000, Number(req.query.offset) || 0))
 
   try {
-    const [subjects, topics, questions] = await Promise.all([
+    const [subjects, topics, boards, questions] = await Promise.all([
       sql`SELECT id::text AS id, name FROM subjects ORDER BY sort_order, name`,
       sql`SELECT id::text AS id, subject_id::text AS subject_id, name FROM topics ORDER BY sort_order, name`,
+      sql`SELECT slug, name, official_url FROM exam_boards WHERE is_active=TRUE ORDER BY name`,
       sql`SELECT
         q.id::text AS id,
         q.statement,
@@ -61,6 +65,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         AND (${topicId}::bigint IS NULL OR q.topic_id = ${topicId})
         AND (${difficulty}::text IS NULL OR q.difficulty = ${difficulty})
         AND (${search}::text = '' OR q.statement ILIKE ${'%' + search + '%'})
+        AND (${examBoard}::text IS NULL OR q.exam_board = ${examBoard})
+        AND (${examYear}::int IS NULL OR q.exam_year = ${examYear})
+        AND (${contentKind}::text IS NULL OR q.content_kind = ${contentKind})
       ORDER BY q.created_at DESC, q.id DESC
       LIMIT ${limit} OFFSET ${offset}`
     ])
