@@ -78,6 +78,6 @@ Não há questões oficiais fictícias incluídas. Conteúdo real deverá ser pr
 - O gabarito e a explicação não são enviados no carregamento inicial; a correção acontece no servidor após o envio.
 - Referências aos portais oficiais para consultar provas, editais e gabaritos. Questões de provas protegidas não são copiadas sem autorização/licença.
 
-A base Neon foi ampliada com 24 questões autorais iniciais (4 por estilo: ENEM, FUVEST, UNICAMP, UNESP, UERJ e PUC) e 13 tópicos adicionais. As questões estão marcadas como autorais e não devem ser apresentadas como itens oficiais de exames anteriores.
+A base Neon foi ampliada com 24 questões autorais novas (4 por estilo: ENEM, FUVEST, UNICAMP, UNESP, UERJ e PUC), além das 4 questões autorais de demonstração que já existiam, totalizando 28 questões publicadas e 13 tópicos adicionais. As questões estão marcadas como autorais e não devem ser apresentadas como itens oficiais de exames anteriores.
 
 Migration: `database/migrations/0003_exam_catalog.sql`.
