@@ -51,6 +51,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === 'PATCH') {
       if (attempt.finished_at) return res.status(409).json({ error: 'Este simulado já foi finalizado.' })
+      const deadline = new Date(attempt.started_at).getTime() + Number(attempt.duration_minutes) * 60000
+      if (Date.now() > deadline) return res.status(409).json({ error: 'O tempo do simulado terminou. Finalize para ver seu resultado.' })
       const questionId = String(req.body?.questionId || '')
       const optionId = req.body?.optionId == null || req.body.optionId === '' ? null : String(req.body.optionId)
       const marked = Boolean(req.body?.markedForReview)
