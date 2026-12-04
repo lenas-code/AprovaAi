@@ -23,6 +23,7 @@ export default function App() {
   const [busy,setBusy] = useState(false)
   const [studentName,setStudentName] = useState('estudante')
   useEffect(() => { const params=new URLSearchParams(window.location.search); const token=params.get('token'); if(params.get('auth')==='reset'&&token){setResetToken(token);setAuthMode('reset');setPage('entrar');return;} authClient.getSession().then(({ data }) => { if (data?.user) { setStudentName(data.user.name || data.user.email || 'estudante'); setPage('dashboard') } }).catch(() => {}) }, [])
+  useEffect(() => { if(page==='dashboard') authClient.getSession().then(({data})=>{if(!data?.user){setPage('entrar');setNotice('Entre na sua conta para acessar o painel.')}else setStudentName(data.user.name||data.user.email||'estudante')}).catch(()=>{setPage('entrar')}) }, [page])
   const nav = (p: typeof page) => { setPage(p); setMenu(false); window.scrollTo({top:0,behavior:'smooth'}) }
   return <div className="app-shell">
     <header className="topbar"><a className="brand" onClick={()=>nav('home')}><span className="brand-mark"><GraduationCap size={22}/></span><span>Aprova<span className="brand-ai">AI</span></span></a>
