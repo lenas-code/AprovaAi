@@ -7,6 +7,10 @@ type Question = {
   statement: string
   difficulty: string
   source_label: string
+  exam_board: string
+  exam_year: number | null
+  exam_style: string | null
+  content_kind: string
   topic_id: string | null
   topic_name: string | null
   subject_id: string | null
@@ -14,15 +18,18 @@ type Question = {
   options: { id: string; key: string; text: string }[]
   already_answered: boolean
 }
-type Filters = { subjects: { id: string; name: string }[]; topics: { id: string; subject_id: string; name: string }[]; questions: Question[] }
+type Filters = { boards: {slug:string;name:string;official_url:string|null}[]; total:number; subjects: { id: string; name: string }[]; topics: { id: string; subject_id: string; name: string }[]; questions: Question[] }
 type Result = { correct: boolean; correctOptionId: string; explanation: string }
 
 export default function QuestionPractice({ onDashboard }: { onDashboard: () => void }) {
-  const [data, setData] = useState<Filters>({ subjects: [], topics: [], questions: [] })
+  const [data, setData] = useState<Filters>({ boards: [], total: 0, subjects: [], topics: [], questions: [] })
   const [subjectId, setSubjectId] = useState('')
   const [topicId, setTopicId] = useState('')
   const [difficulty, setDifficulty] = useState('')
   const [search, setSearch] = useState('')
+  const [examBoard, setExamBoard] = useState('')
+  const [examYear, setExamYear] = useState('')
+  const [contentKind, setContentKind] = useState('')
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState('')
   const [result, setResult] = useState<Result | null>(null)
@@ -44,6 +51,9 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
         if (topicId) params.set('topicId', topicId)
         if (difficulty) params.set('difficulty', difficulty)
         if (search.trim()) params.set('search', search.trim())
+        if (examBoard) params.set('examBoard', examBoard)
+        if (examYear) params.set('examYear', examYear)
+        if (contentKind) params.set('contentKind', contentKind)
         const response = await fetch('/api/student/questions?' + params.toString(), {
           headers: { Authorization: 'Bearer ' + tokenData.token }
         })
@@ -64,7 +74,7 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
     }
     void load()
     return () => { active = false }
-  }, [subjectId, topicId, difficulty, search])
+  }, [subjectId, topicId, difficulty, search, examBoard, examYear, contentKind])
 
   const current = data.questions[index]
   const submit = async () => {
@@ -106,16 +116,19 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
       <button className="btn-outline" onClick={onDashboard}>Voltar ao painel</button>
     </div>
     <section className="panel" style={{ marginBottom: 24 }}>
-      <div className="panel-title"><div><h3>Encontre uma questão</h3><p>Filtre por área, assunto e dificuldade.</p></div></div>
+      <div className="panel-title"><div><h3>Encontre uma questão</h3><p>Filtre por instituição, ano, área, assunto e dificuldade. {data.total} questões encontradas.</p></div></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
         <label>Área<select value={subjectId} onChange={e => { setSubjectId(e.target.value); setTopicId('') }}><option value="">Todas as áreas</option>{data.subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label>Assunto<select value={topicId} onChange={e => setTopicId(e.target.value)}><option value="">Todos os assuntos</option>{data.topics.filter(t => !subjectId || t.subject_id === subjectId).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label>Instituição<select value={examBoard} onChange={e => setExamBoard(e.target.value)}><option value="">Todas</option>{data.boards.map(b=><option key={b.slug} value={b.slug}>{b.name}</option>)}</select></label>
+        <label>Ano<select value={examYear} onChange={e=>setExamYear(e.target.value)}><option value="">Todos</option><option value="2026">2026</option></select></label>
+        <label>Tipo<select value={contentKind} onChange={e=>setContentKind(e.target.value)}><option value="">Todos</option><option value="original">Autoral</option><option value="licensed">Licenciada</option><option value="official_reference">Referência oficial</option></select></label>
         <label>Dificuldade<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option value="">Todas</option><option value="easy">Fácil</option><option value="medium">Média</option><option value="hard">Difícil</option></select></label>
         <label>Buscar<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no enunciado" /></label>
       </div>
     </section>
     {loading ? <section className="panel">Carregando questões...</section> : !current ? <section className="panel"><BookOpen size={28}/><h3>Nenhuma questão publicada ainda</h3><p>Os filtros e o sistema de correção já estão conectados. Quando questões forem publicadas no banco, elas aparecerão aqui.</p></section> : <section className="panel">
-      <div className="panel-title"><div><span className="eyebrow">QUESTÃO {index + 1} DE {data.questions.length}</span><h3>{current.subject_name || 'Questão'} · {current.topic_name || 'Geral'}</h3><p>{current.source_label} · {current.difficulty === 'easy' ? 'Fácil' : current.difficulty === 'hard' ? 'Difícil' : 'Média'}</p></div><span className="task-count">{current.already_answered ? 'Já respondida' : 'Nova'}</span></div>
+      <div className="panel-title"><div><span className="eyebrow">QUESTÃO {index + 1} DE {data.questions.length}</span><h3>{current.subject_name || 'Questão'} · {current.topic_name || 'Geral'}</h3><p>{current.source_label} · {current.exam_year || 'Sem ano'} · {current.difficulty === 'easy' ? 'Fácil' : current.difficulty === 'hard' ? 'Difícil' : 'Média'}</p></div><span className="task-count">{current.exam_style || current.exam_board.toUpperCase()} · {current.already_answered ? 'Já respondida' : 'Nova'}</span></div>
       <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, margin: '22px 0' }}>{current.statement}</p>
       <div style={{ display: 'grid', gap: 10 }}>{current.options.map(option => <button key={option.id} disabled={!!result || sending} onClick={() => setSelected(option.id)} style={{ textAlign: 'left', padding: 16, borderRadius: 12, border: selected === option.id ? '2px solid #315eea' : '1px solid #dfe3ec', background: result?.correctOptionId === option.id ? '#e8f7ee' : selected === option.id ? '#eef2ff' : 'white', color: '#263247', cursor: 'pointer' }}><b style={{ marginRight: 12 }}>{option.key}.</b>{option.text}</button>)}</div>
       {result && <div style={{ marginTop: 18, padding: 16, borderRadius: 12, background: result.correct ? '#e8f7ee' : '#fff4e5' }}><b>{result.correct ? 'Resposta correta!' : 'Resposta incorreta.'}</b><p style={{ marginTop: 8 }}>{result.explanation}</p></div>}
