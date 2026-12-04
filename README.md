@@ -56,7 +56,7 @@ Configure segredos somente no ambiente server-side da Vercel. Nunca exponha chav
 ## Estado de implementação
 A base visual, a infraestrutura Neon e os fluxos de autenticação estão conectados. A rota `GET /api/student/dashboard` valida o JWT do Neon Auth com JWKS e issuer no servidor, deriva o `user_id` exclusivamente do `sub` validado e consulta métricas, desempenho por área, tarefas, redações e simulados filtrados por esse usuário. O frontend carrega os indicadores do banco por essa API; estados sem registros são apresentados como vazios, sem inventar resultados.
 
-Ainda pendem: APIs de escrita para tarefas/questões/redações, catálogo de questões próprias ou licenciadas, simulados completos, Tutor IA, correção de redação, Mercado Pago, painel administrativo, testes automatizados e validação de produção.
+O fluxo inicial de questões também está conectado: `GET /api/student/questions` lista questões publicadas e filtros sem revelar gabarito/explicação; `POST /api/student/answer` valida a alternativa no servidor e grava `question_attempts` usando o usuário do JWT. A interface permite filtrar por área, assunto, dificuldade e texto, responder e ver a explicação após o envio. O painel consome as tentativas gravadas para atualizar os indicadores. O banco ainda não contém questões publicadas, portanto o catálogo aparece vazio até o cadastro de conteúdo autoral ou licenciado.\n\nAinda pendem: gerenciamento/administração do banco de questões, APIs de escrita para tarefas/redações, simulados completos, Tutor IA, correção de redação, Mercado Pago, painel administrativo, testes automatizados e validação de produção.
 
 Não há questões oficiais fictícias incluídas. Conteúdo real deverá ser próprio ou licenciado.
 
