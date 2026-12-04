@@ -1,0 +1,2 @@
+/** @type {import('tailwindcss').Config} */
+export default { content: ['./index.html', './src/**/*.{ts,tsx}'], theme: { extend: { colors: { brand: '#2463EB', ink: '#172B4D', mist: '#EAF1FF' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } }, plugins: [] }
