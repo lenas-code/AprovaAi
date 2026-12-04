@@ -48,7 +48,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         t.name AS topic_name,
         s.id::text AS subject_id,
         s.name AS subject_name,
-        q.explanation,
         COALESCE((
           SELECT json_agg(json_build_object('id', qo.id::text, 'key', qo.option_key, 'text', qo.option_text) ORDER BY qo.option_key)
           FROM question_options qo WHERE qo.question_id = q.id
