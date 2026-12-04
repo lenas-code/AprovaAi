@@ -18,11 +18,11 @@ type Question = {
   options: { id: string; key: string; text: string }[]
   already_answered: boolean
 }
-type Filters = { boards: {slug:string;name:string;official_url:string|null}[]; years:number[]; total:number; subjects: { id: string; name: string }[]; topics: { id: string; subject_id: string; name: string }[]; questions: Question[] }
+type Filters = { boards: {slug:string;name:string;official_url:string|null}[]; archives: {exam_board:string;exam_name:string;exam_year:number;edition_name:string;official_url:string;notes:string|null}[]; years:number[]; total:number; subjects: { id: string; name: string }[]; topics: { id: string; subject_id: string; name: string }[]; questions: Question[] }
 type Result = { correct: boolean; correctOptionId: string; explanation: string }
 
 export default function QuestionPractice({ onDashboard }: { onDashboard: () => void }) {
-  const [data, setData] = useState<Filters>({ boards: [], years: [], total: 0, subjects: [], topics: [], questions: [] })
+  const [data, setData] = useState<Filters>({ boards: [], archives: [], years: [], total: 0, subjects: [], topics: [], questions: [] })
   const [subjectId, setSubjectId] = useState('')
   const [topicId, setTopicId] = useState('')
   const [difficulty, setDifficulty] = useState('')
@@ -132,6 +132,7 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
         <label>Buscar<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no enunciado" /></label>
       </div>
       {examBoard && data.boards.find(b=>b.slug===examBoard)?.official_url && <p style={{marginTop:14,fontSize:13}}>Portal oficial: <a href={data.boards.find(b=>b.slug===examBoard)?.official_url || '#'} target="_blank" rel="noreferrer">consultar provas e editais de {data.boards.find(b=>b.slug===examBoard)?.name}</a></p>}
+      <div style={{marginTop:18,borderTop:'1px solid #e7eaf0',paddingTop:14}}><b>Provas antigas oficiais (2015–2026)</b><p style={{fontSize:13,marginTop:4}}>Abra a edição no site da instituição para consultar os cadernos e gabaritos originais.</p><div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>{data.archives.filter(a=>!examBoard||a.exam_board===examBoard).map(a=><a key={a.exam_board+'-'+a.exam_year} href={a.official_url} target="_blank" rel="noreferrer" style={{border:'1px solid #dfe3ec',borderRadius:9,padding:'7px 10px',fontSize:13,textDecoration:'none'}}>{a.exam_name} {a.exam_year} ↗</a>)}</div></div>
     </section>
     {loading ? <section className="panel">Carregando questões...</section> : !current ? <section className="panel"><BookOpen size={28}/><h3>Nenhuma questão publicada ainda</h3><p>Os filtros e o sistema de correção já estão conectados. Quando questões forem publicadas no banco, elas aparecerão aqui.</p></section> : <section className="panel">
       <div className="panel-title"><div><span className="eyebrow">QUESTÃO {index + 1} DE {data.questions.length}</span><h3>{current.subject_name || 'Questão'} · {current.topic_name || 'Geral'}</h3><p>{current.source_label} · {current.exam_year || 'Sem ano'} · {current.difficulty === 'easy' ? 'Fácil' : current.difficulty === 'hard' ? 'Difícil' : 'Média'}</p></div><span className="task-count">{current.exam_style || current.exam_board.toUpperCase()} · {current.already_answered ? 'Já respondida' : 'Nova'}</span></div>
