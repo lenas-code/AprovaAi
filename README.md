@@ -1,37 +1,67 @@
 # AprovaAI
 
-Plataforma de preparação para ENEM e vestibulares, com painel de estudos, questões, simulados, redação e Tutor IA.
+Plataforma brasileira de preparação para ENEM e vestibulares.
 
 ## Stack
-- React + TypeScript + Vite
-- Tailwind CSS
-- Neon PostgreSQL + Neon Auth (Better Auth)
-- Vercel para hospedagem e funções
-- Mercado Pago para assinaturas (integração pendente)
+- React 18 + TypeScript + Vite
+- Tailwind CSS + Lucide
+- Neon PostgreSQL 17
+- Neon Auth (Managed Better Auth) com SDK React
+- Vercel como destino de hospedagem e funções
+- Mercado Pago e provedor de IA: integração ainda não habilitada
 
 ## Desenvolvimento
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-## Build
+## Build e tipos
 ```bash
+npm run typecheck
 npm run build
 ```
 
-## Variáveis de ambiente
-Configure apenas no painel da Vercel, nunca no Git:
-- `DATABASE_URL`: conexão Neon
-- `NEON_AUTH_BASE_URL`: URL do Neon Auth
-- `NEON_AUTH_JWKS_URL`: JWKS para validação de tokens
-- `NEON_AUTH_COOKIE_SECRET`: segredo forte gerado para a aplicação
-- `LLM_API_KEY`: chave do provedor de IA (Tutor e correção de redação)
-- `MERCADO_PAGO_ACCESS_TOKEN`: token privado de pagamentos
-- `MERCADO_PAGO_WEBHOOK_SECRET`: segredo de validação do webhook
+## Neon
+O projeto usa o banco Neon existente. As migrations ficam em `database/migrations`.
+A migration `0002_study_simulation_lessons_roles.sql` foi aplicada ao banco e adiciona:
+- planos de estudo;
+- respostas persistidas de simulados;
+- aulas e conteúdos;
+- papéis de aplicação (student/admin);
+- índices para consultas por usuário.
 
-## Estado do projeto
-A interface inicial está em construção. Login real, cobrança recorrente, rotas de API, limites de IA, banco de questões licenciado e administração ainda precisam ser implementados e testados antes de produção.
+**Compatibilidade do banco existente:** as tabelas originais utilizam IDs BIGINT e identificadores de usuário TEXT. As migrations novas preservam esse modelo para não quebrar dados e relacionamentos existentes; a migração global para UUID exige um plano próprio de migração e validação.
+
+## Autenticação
+Neon Auth já está habilitado no projeto, com e-mail/senha, verificação de e-mail por código e Google OAuth compartilhado para desenvolvimento/pré-produção. O frontend possui cliente Neon Auth e o formulário de login chama o serviço real.
+
+Para produção:
+- configure `VITE_NEON_AUTH_URL` no ambiente da Vercel;
+- cadastre credenciais OAuth próprias do Google;
+- adicione o domínio de produção aos trusted origins do Neon Auth;
+- configure SMTP próprio e teste cadastro, verificação, recuperação de senha, login, logout e persistência da sessão.
+
+O Google OAuth compartilhado do Neon é apenas para desenvolvimento/pré-produção, não para produção.
+
+## Variáveis de ambiente
+Configure segredos somente no ambiente server-side da Vercel. Nunca exponha chaves privadas em variáveis `VITE_*`.
+
+- `VITE_NEON_AUTH_URL`: URL pública do Neon Auth usada pelo browser.
+- `DATABASE_URL`: conexão Neon, somente server-side.
+- `NEON_AUTH_BASE_URL` e `NEON_AUTH_JWKS_URL`: configuração server-side quando necessária.
+- `LLM_API_KEY`: chave privada do provedor de IA (Tutor e correção de redação).
+- `MERCADO_PAGO_ACCESS_TOKEN` e `MERCADO_PAGO_WEBHOOK_SECRET`: somente server-side.
+
+## Estado de implementação
+A base visual inicial e a infraestrutura de banco/autenticação foram localizadas e parcialmente conectadas. O dashboard ainda contém indicadores demonstrativos e não deve ser tratado como dados reais. APIs de dados por usuário, cadastro/recuperação completos, questões licenciadas, simulados completos, Tutor IA, correção de redação, Mercado Pago, painel administrativo, testes e validação de produção continuam pendentes.
+
+Não há questões oficiais fictícias incluídas. Conteúdo real deverá ser próprio ou licenciado.
 
 ## Segurança e LGPD
-Não coloque segredos no frontend. Confirme assinaturas no servidor via webhook idempotente. Isole dados por usuário. Como a plataforma pode atender estudantes menores de idade, inclua fluxo de consentimento e política de privacidade apropriados antes de coletar dados pessoais.
+- Nunca confie em `user_id` enviado pelo browser; derive a identidade da sessão validada no servidor.
+- Não exponha segredos no frontend.
+- Verifique permissões no backend para cada leitura e escrita.
+- Atribuição de admin deve ser restrita ao backend e auditada.
+- Antes de receber estudantes reais, implemente controles adequados de privacidade, consentimento e proteção de menores, além de revisão jurídica da LGPD.
