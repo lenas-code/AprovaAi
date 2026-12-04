@@ -67,3 +67,17 @@ Não há questões oficiais fictícias incluídas. Conteúdo real deverá ser pr
 - Amplie a mesma regra de autorização para todas as futuras rotas de leitura e escrita.
 - Atribuição de admin deve ser restrita ao backend e auditada.
 - Antes de receber estudantes reais, implemente controles adequados de privacidade, consentimento e proteção de menores, além de revisão jurídica da LGPD.
+
+
+### Banco de questões e vestibulares
+
+- Catálogo de instituições: ENEM, FUVEST, UNICAMP, UNESP, UERJ e PUC.
+- Metadados por questão: instituição/estilo, ano, fase, número, tipo de conteúdo, área, assunto e dificuldade.
+- Filtros de instituição, ano, área, assunto, dificuldade e texto; paginação por `limit` e `offset` na API.
+- Questões autorais com quatro alternativas, gabarito e resolução comentada.
+- O gabarito e a explicação não são enviados no carregamento inicial; a correção acontece no servidor após o envio.
+- Referências aos portais oficiais para consultar provas, editais e gabaritos. Questões de provas protegidas não são copiadas sem autorização/licença.
+
+A base Neon foi ampliada com 24 questões autorais iniciais (4 por estilo: ENEM, FUVEST, UNICAMP, UNESP, UERJ e PUC) e 13 tópicos adicionais. As questões estão marcadas como autorais e não devem ser apresentadas como itens oficiais de exames anteriores.
+
+Migration: `database/migrations/0003_exam_catalog.sql`.
