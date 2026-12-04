@@ -37,10 +37,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const offset = Math.max(0,Math.min(10000,Number(req.query.offset)||0))
 
   try {
-    const [subjects,topics,boards,questions,total] = await Promise.all([
+    const [subjects,topics,boards,archiveYears,questions,total] = await Promise.all([
       sql`SELECT id::text AS id,name FROM subjects ORDER BY sort_order,name`,
       sql`SELECT id::text AS id,subject_id::text AS subject_id,name FROM topics ORDER BY sort_order,name`,
       sql`SELECT slug,name,official_url FROM exam_boards WHERE is_active=TRUE ORDER BY name`,
+      sql`SELECT DISTINCT exam_year FROM exam_sources WHERE exam_year BETWEEN 2015 AND 2026 ORDER BY exam_year DESC`,
       sql`SELECT q.id::text AS id,q.statement,q.difficulty,q.source_label,
         q.exam_board,q.exam_year,q.exam_style,q.content_kind,
         q.topic_id::text AS topic_id,t.name AS topic_name,
@@ -69,7 +70,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         AND (${contentKind}::text IS NULL OR q.content_kind=${contentKind})`
     ])
     return res.status(200).json({
-      subjects,topics,boards,total:Number(total[0]?.total||0),limit,offset,
+      subjects,topics,boards,years:archiveYears.map(row=>Number(row.exam_year)),total:Number(total[0]?.total||0),limit,offset,
       questions:questions.map(row=>({...row,options:typeof row.options==='string'?JSON.parse(row.options):row.options}))
     })
   } catch(error) {
