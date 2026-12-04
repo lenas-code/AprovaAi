@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react'
+import { ArrowRight, BookOpen } from 'lucide-react'
+import { authClient } from '../lib/auth'
+
+type Question = {
+  id: string
+  statement: string
+  difficulty: string
+  source_label: string
+  topic_id: string | null
+  topic_name: string | null
+  subject_id: string | null
+  subject_name: string | null
+  options: { id: string; key: string; text: string }[]
+  already_answered: boolean
+}
+type Filters = { subjects: { id: string; name: string }[]; topics: { id: string; subject_id: string; name: string }[]; questions: Question[] }
+type Result = { correct: boolean; correctOptionId: string; explanation: string }
+
+export default function QuestionPractice({ onDashboard }: { onDashboard: () => void }) {
+  const [data, setData] = useState<Filters>({ subjects: [], topics: [], questions: [] })
+  const [subjectId, setSubjectId] = useState('')
+  const [topicId, setTopicId] = useState('')
+  const [difficulty, setDifficulty] = useState('')
+  const [search, setSearch] = useState('')
+  const [index, setIndex] = useState(0)
+  const [selected, setSelected] = useState('')
+  const [result, setResult] = useState<Result | null>(null)
+  const [startedAt, setStartedAt] = useState(Date.now())
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      setLoading(true)
+      setError('')
+      try {
+        const { data: tokenData } = await authClient.token()
+        if (!tokenData?.token) throw new Error('Sua sessão expirou. Entre novamente.')
+        const params = new URLSearchParams()
+        if (subjectId) params.set('subjectId', subjectId)
+        if (topicId) params.set('topicId', topicId)
+        if (difficulty) params.set('difficulty', difficulty)
+        if (search.trim()) params.set('search', search.trim())
+        const response = await fetch('/api/student/questions?' + params.toString(), {
+          headers: { Authorization: 'Bearer ' + tokenData.token }
+        })
+        const payload = await response.json()
+        if (!response.ok) throw new Error(payload.error || 'Não foi possível carregar as questões.')
+        if (active) {
+          setData(payload)
+          setIndex(0)
+          setSelected('')
+          setResult(null)
+          setStartedAt(Date.now())
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Erro ao carregar questões.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [subjectId, topicId, difficulty, search])
+
+  const current = data.questions[index]
+  const submit = async () => {
+    if (!current || !selected || result) return
+    setSending(true)
+    setError('')
+    try {
+      const { data: tokenData } = await authClient.token()
+      if (!tokenData?.token) throw new Error('Sua sessão expirou. Entre novamente.')
+      const response = await fetch('/api/student/answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokenData.token },
+        body: JSON.stringify({
+          questionId: current.id,
+          optionId: selected,
+          elapsedSeconds: Math.floor((Date.now() - startedAt) / 1000)
+        })
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Não foi possível registrar sua resposta.')
+      setResult(payload)
+      setData(old => ({ ...old, questions: old.questions.map(q => q.id === current.id ? { ...q, already_answered: true } : q) }))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao enviar resposta.')
+    } finally {
+      setSending(false)
+    }
+  }
+  const next = () => {
+    setIndex(i => (i + 1) % data.questions.length)
+    setSelected('')
+    setResult(null)
+    setStartedAt(Date.now())
+  }
+
+  return <main className="student-page">
+    <div className="student-header">
+      <div><span className="eyebrow">PRÁTICA INTELIGENTE</span><h1>Banco de <span>questões.</span></h1><p>Pratique, confira o feedback e acompanhe sua evolução.</p></div>
+      <button className="btn-outline" onClick={onDashboard}>Voltar ao painel</button>
+    </div>
+    <section className="panel" style={{ marginBottom: 24 }}>
+      <div className="panel-title"><div><h3>Encontre uma questão</h3><p>Filtre por área, assunto e dificuldade.</p></div></div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12 }}>
+        <label>Área<select value={subjectId} onChange={e => { setSubjectId(e.target.value); setTopicId('') }}><option value="">Todas as áreas</option>{data.subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+        <label>Assunto<select value={topicId} onChange={e => setTopicId(e.target.value)}><option value="">Todos os assuntos</option>{data.topics.filter(t => !subjectId || t.subject_id === subjectId).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label>Dificuldade<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option value="">Todas</option><option value="easy">Fácil</option><option value="medium">Média</option><option value="hard">Difícil</option></select></label>
+        <label>Buscar<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no enunciado" /></label>
+      </div>
+    </section>
+    {loading ? <section className="panel">Carregando questões...</section> : !current ? <section className="panel"><BookOpen size={28}/><h3>Nenhuma questão publicada ainda</h3><p>Os filtros e o sistema de correção já estão conectados. Quando questões forem publicadas no banco, elas aparecerão aqui.</p></section> : <section className="panel">
+      <div className="panel-title"><div><span className="eyebrow">QUESTÃO {index + 1} DE {data.questions.length}</span><h3>{current.subject_name || 'Questão'} · {current.topic_name || 'Geral'}</h3><p>{current.source_label} · {current.difficulty === 'easy' ? 'Fácil' : current.difficulty === 'hard' ? 'Difícil' : 'Média'}</p></div><span className="task-count">{current.already_answered ? 'Já respondida' : 'Nova'}</span></div>
+      <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8, margin: '22px 0' }}>{current.statement}</p>
+      <div style={{ display: 'grid', gap: 10 }}>{current.options.map(option => <button key={option.id} disabled={!!result || sending} onClick={() => setSelected(option.id)} style={{ textAlign: 'left', padding: 16, borderRadius: 12, border: selected === option.id ? '2px solid #315eea' : '1px solid #dfe3ec', background: result?.correctOptionId === option.id ? '#e8f7ee' : selected === option.id ? '#eef2ff' : 'white', color: '#263247', cursor: 'pointer' }}><b style={{ marginRight: 12 }}>{option.key}.</b>{option.text}</button>)}</div>
+      {result && <div style={{ marginTop: 18, padding: 16, borderRadius: 12, background: result.correct ? '#e8f7ee' : '#fff4e5' }}><b>{result.correct ? 'Resposta correta!' : 'Resposta incorreta.'}</b><p style={{ marginTop: 8 }}>{result.explanation}</p></div>}
+      <div style={{ display: 'flex', gap: 12, marginTop: 22, flexWrap: 'wrap' }}>
+        {!result ? <button className="btn-primary" disabled={!selected || sending} onClick={submit}>{sending ? 'Registrando...' : 'Confirmar resposta'} <ArrowRight size={16}/></button> : <button className="btn-primary" onClick={next}>Próxima questão <ArrowRight size={16}/></button>}
+        <button className="btn-outline" onClick={onDashboard}>Ver meu desempenho</button>
+      </div>
+    </section>}
+    {error && <div className="notice" role="alert">{error}<button onClick={() => setError('')}>×</button></div>}
+  </main>
+}
