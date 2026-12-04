@@ -12,6 +12,7 @@ ALTER TABLE questions
 
 UPDATE questions SET exam_board = LOWER(exam_board)
 WHERE exam_board <> LOWER(exam_board);
+ALTER TABLE questions ALTER COLUMN exam_board SET DEFAULT 'enem';
 
 CREATE TABLE IF NOT EXISTS exam_boards (
   id BIGSERIAL PRIMARY KEY,
