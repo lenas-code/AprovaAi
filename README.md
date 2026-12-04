@@ -8,7 +8,8 @@ Plataforma brasileira de preparação para ENEM e vestibulares.
 - Neon PostgreSQL 17
 - Neon Auth (Managed Better Auth) com SDK React
 - Vercel como destino de hospedagem e funções
-- Mercado Pago e provedor de IA: integração ainda não habilitada
+- Plataforma gratuita, sem planos pagos ou assinaturas
+- Provedor de IA: integração ainda não habilitada
 
 ## Desenvolvimento
 ```bash
@@ -51,12 +52,11 @@ Configure segredos somente no ambiente server-side da Vercel. Nunca exponha chav
 - `VITE_NEON_AUTH_URL`: URL pública do Neon Auth usada pelo browser.
 - `DATABASE_URL`: conexão Neon, somente server-side.
 - `LLM_API_KEY`: chave privada do provedor de IA (Tutor e correção de redação).
-- `MERCADO_PAGO_ACCESS_TOKEN` e `MERCADO_PAGO_WEBHOOK_SECRET`: somente server-side.
 
 ## Estado de implementação
 A base visual, a infraestrutura Neon e os fluxos de autenticação estão conectados. A rota `GET /api/student/dashboard` valida o JWT do Neon Auth com JWKS e issuer no servidor, deriva o `user_id` exclusivamente do `sub` validado e consulta métricas, desempenho por área, tarefas, redações e simulados filtrados por esse usuário. O frontend carrega os indicadores do banco por essa API; estados sem registros são apresentados como vazios, sem inventar resultados.
 
-O fluxo inicial de questões também está conectado: `GET /api/student/questions` lista questões publicadas e filtros sem revelar gabarito/explicação; `POST /api/student/answer` valida a alternativa no servidor e grava `question_attempts` usando o usuário do JWT. A interface permite filtrar por área, assunto, dificuldade e texto, responder e ver a explicação após o envio. O painel consome as tentativas gravadas para atualizar os indicadores. O catálogo possui questões autorais publicadas; questões históricas oficiais só serão incorporadas quando houver autorização/licença e conferência de gabarito.\n\nAinda pendem: gerenciamento/administração do banco de questões, APIs de escrita para tarefas/redações, Tutor IA, correção de redação, Mercado Pago, painel administrativo, testes automatizados e validação de produção.
+O fluxo inicial de questões também está conectado: `GET /api/student/questions` lista questões publicadas e filtros sem revelar gabarito/explicação; `POST /api/student/answer` valida a alternativa no servidor e grava `question_attempts` usando o usuário do JWT. A interface permite filtrar por área, assunto, dificuldade e texto, responder e ver a explicação após o envio. O painel consome as tentativas gravadas para atualizar os indicadores. O catálogo possui questões autorais publicadas; questões históricas oficiais só serão incorporadas quando houver autorização/licença e conferência de gabarito.\n\nAinda pendem: gerenciamento/administração do banco de questões, APIs de escrita para tarefas/redações, Tutor IA, correção de redação, painel administrativo, testes automatizados e validação de produção.
 
 Não há questões oficiais fictícias incluídas. Conteúdo real deverá ser próprio ou licenciado.
 
@@ -78,6 +78,13 @@ Não há questões oficiais fictícias incluídas. Conteúdo real deverá ser pr
 - O gabarito e a explicação não são enviados no carregamento inicial; a correção acontece no servidor após o envio.
 - Referências aos portais oficiais para consultar provas, editais e gabaritos. Questões de provas protegidas não são copiadas sem autorização/licença.
 
-A base Neon foi ampliada com 24 questões autorais novas (4 por estilo: ENEM, FUVEST, UNICAMP, UNESP, UERJ e PUC), além das 4 questões autorais de demonstração que já existiam, totalizando 28 questões publicadas e 13 tópicos adicionais. As questões estão marcadas como autorais e não devem ser apresentadas como itens oficiais de exames anteriores.
+O banco Neon contém atualmente 64 questões autorais publicadas: 14 no estilo ENEM e 10 para cada uma das cinco instituições de vestibular (FUVEST, UNICAMP, UNESP, UERJ e PUC). Nenhuma delas é uma questão histórica oficial. Também existem 78 referências de edições, cobrindo 2015–2026 para as seis instituições, com links para os portais oficiais; essas referências não significam que os enunciados históricos tenham sido importados. As questões autorais estão identificadas como conteúdo original e não devem ser apresentadas como itens oficiais de provas anteriores.
 
 Migration: `database/migrations/0003_exam_catalog.sql`.
+
+
+## Contato
+Dúvidas e suporte: [hellena.main1@gmail.com](mailto:hellena.main1@gmail.com).
+
+## Gratuidade
+O AprovaAI não oferece planos pagos, assinaturas ou cobrança. A proposta é disponibilizar os recursos de estudo gratuitamente.
