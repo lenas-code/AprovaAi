@@ -31,6 +31,7 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
   const [examYear, setExamYear] = useState('')
   const [contentKind, setContentKind] = useState('')
   const [index, setIndex] = useState(0)
+  const [offset, setOffset] = useState(0)
   const [selected, setSelected] = useState('')
   const [result, setResult] = useState<Result | null>(null)
   const [startedAt, setStartedAt] = useState(Date.now())
@@ -54,6 +55,8 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
         if (examBoard) params.set('examBoard', examBoard)
         if (examYear) params.set('examYear', examYear)
         if (contentKind) params.set('contentKind', contentKind)
+        params.set('limit','20')
+        params.set('offset',String(offset))
         const response = await fetch('/api/student/questions?' + params.toString(), {
           headers: { Authorization: 'Bearer ' + tokenData.token }
         })
@@ -74,7 +77,9 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
     }
     void load()
     return () => { active = false }
-  }, [subjectId, topicId, difficulty, search, examBoard, examYear, contentKind])
+  }, [subjectId, topicId, difficulty, search, examBoard, examYear, contentKind, offset])
+
+  useEffect(() => { setOffset(0) }, [subjectId, topicId, difficulty, search, examBoard, examYear, contentKind])
 
   const current = data.questions[index]
   const submit = async () => {
@@ -138,6 +143,7 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
         <button className="btn-outline" onClick={onDashboard}>Ver meu desempenho</button>
       </div>
     </section>}
+    {!loading && data.total>0 && <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginTop:16,marginBottom:16}}><span className="muted">Exibindo {offset+1}–{Math.min(offset+data.questions.length,data.total)} de {data.total}</span><div style={{display:'flex',gap:8}}><button className="btn-outline" disabled={offset===0||loading} onClick={()=>setOffset(v=>Math.max(0,v-20))}>Anterior</button><button className="btn-outline" disabled={offset+data.questions.length>=data.total||loading} onClick={()=>setOffset(v=>v+20)}>Próxima página</button></div></div>}
     {error && <div className="notice" role="alert">{error}<button onClick={() => setError('')}>×</button></div>}
   </main>
 }
