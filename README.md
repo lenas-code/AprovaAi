@@ -50,18 +50,20 @@ Configure segredos somente no ambiente server-side da Vercel. Nunca exponha chav
 
 - `VITE_NEON_AUTH_URL`: URL pública do Neon Auth usada pelo browser.
 - `DATABASE_URL`: conexão Neon, somente server-side.
-- `NEON_AUTH_BASE_URL` e `NEON_AUTH_JWKS_URL`: configuração server-side quando necessária.
 - `LLM_API_KEY`: chave privada do provedor de IA (Tutor e correção de redação).
 - `MERCADO_PAGO_ACCESS_TOKEN` e `MERCADO_PAGO_WEBHOOK_SECRET`: somente server-side.
 
 ## Estado de implementação
-A base visual inicial e a infraestrutura de banco/autenticação foram localizadas e parcialmente conectadas. O dashboard ainda contém indicadores demonstrativos e não deve ser tratado como dados reais. APIs de dados por usuário, cadastro/recuperação completos, questões licenciadas, simulados completos, Tutor IA, correção de redação, Mercado Pago, painel administrativo, testes e validação de produção continuam pendentes.
+A base visual, a infraestrutura Neon e os fluxos de autenticação estão conectados. A rota `GET /api/student/dashboard` valida o JWT do Neon Auth com JWKS e issuer no servidor, deriva o `user_id` exclusivamente do `sub` validado e consulta métricas, desempenho por área, tarefas, redações e simulados filtrados por esse usuário. O frontend carrega os indicadores do banco por essa API; estados sem registros são apresentados como vazios, sem inventar resultados.
+
+Ainda pendem: APIs de escrita para tarefas/questões/redações, catálogo de questões próprias ou licenciadas, simulados completos, Tutor IA, correção de redação, Mercado Pago, painel administrativo, testes automatizados e validação de produção.
 
 Não há questões oficiais fictícias incluídas. Conteúdo real deverá ser próprio ou licenciado.
 
 ## Segurança e LGPD
 - Nunca confie em `user_id` enviado pelo browser; derive a identidade da sessão validada no servidor.
 - Não exponha segredos no frontend.
-- Verifique permissões no backend para cada leitura e escrita.
+- A rota do painel exige Bearer JWT válido e filtra cada consulta pelo `sub` validado; não aceita `user_id` do cliente.
+- Amplie a mesma regra de autorização para todas as futuras rotas de leitura e escrita.
 - Atribuição de admin deve ser restrita ao backend e auditada.
 - Antes de receber estudantes reais, implemente controles adequados de privacidade, consentimento e proteção de menores, além de revisão jurídica da LGPD.
