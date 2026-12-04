@@ -18,11 +18,11 @@ type Question = {
   options: { id: string; key: string; text: string }[]
   already_answered: boolean
 }
-type Filters = { boards: {slug:string;name:string;official_url:string|null}[]; total:number; subjects: { id: string; name: string }[]; topics: { id: string; subject_id: string; name: string }[]; questions: Question[] }
+type Filters = { boards: {slug:string;name:string;official_url:string|null}[]; years:number[]; total:number; subjects: { id: string; name: string }[]; topics: { id: string; subject_id: string; name: string }[]; questions: Question[] }
 type Result = { correct: boolean; correctOptionId: string; explanation: string }
 
 export default function QuestionPractice({ onDashboard }: { onDashboard: () => void }) {
-  const [data, setData] = useState<Filters>({ boards: [], total: 0, subjects: [], topics: [], questions: [] })
+  const [data, setData] = useState<Filters>({ boards: [], years: [], total: 0, subjects: [], topics: [], questions: [] })
   const [subjectId, setSubjectId] = useState('')
   const [topicId, setTopicId] = useState('')
   const [difficulty, setDifficulty] = useState('')
@@ -121,7 +121,7 @@ export default function QuestionPractice({ onDashboard }: { onDashboard: () => v
         <label>Área<select value={subjectId} onChange={e => { setSubjectId(e.target.value); setTopicId('') }}><option value="">Todas as áreas</option>{data.subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label>Assunto<select value={topicId} onChange={e => setTopicId(e.target.value)}><option value="">Todos os assuntos</option>{data.topics.filter(t => !subjectId || t.subject_id === subjectId).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         <label>Instituição<select value={examBoard} onChange={e => setExamBoard(e.target.value)}><option value="">Todas</option>{data.boards.map(b=><option key={b.slug} value={b.slug}>{b.name}</option>)}</select></label>
-        <label>Ano<select value={examYear} onChange={e=>setExamYear(e.target.value)}><option value="">Todos</option><option value="2026">2026</option></select></label>
+        <label>Ano<select value={examYear} onChange={e=>setExamYear(e.target.value)}><option value="">Todos</option>{data.years.map(year=><option key={year} value={year}>{year}</option>)}</select></label>
         <label>Tipo<select value={contentKind} onChange={e=>setContentKind(e.target.value)}><option value="">Todos</option><option value="original">Autoral</option><option value="licensed">Licenciada</option><option value="official_reference">Referência oficial</option></select></label>
         <label>Dificuldade<select value={difficulty} onChange={e => setDifficulty(e.target.value)}><option value="">Todas</option><option value="easy">Fácil</option><option value="medium">Média</option><option value="hard">Difícil</option></select></label>
         <label>Buscar<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no enunciado" /></label>
